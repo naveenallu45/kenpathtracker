@@ -22,6 +22,16 @@ Built as the take-home assignment for **Junior Full Stack Developer – JavaScri
 - **Redis** report caching (cleared when a reading is created/updated/deleted)
 - **BullMQ** daily reminder job for patients with fewer than 4 readings
 - **Doctor role** — assign patients and view their reports
+- **Dashboard** — today’s progress, 7-day stats, streak + smart insights
+- **Smart insights** — plain-language sugar patterns + “what you can do”
+- **Diet tips for balance** — simple food ideas with everyday examples
+- **Doctor care plans** — medicines, diet, habits, and a note sent to the patient Home screen
+- **In-app notifications** — reminders + when a doctor shares new advice
+- **Profile & goals** — name, password change, personal glucose targets
+- **Reading notes** — optional context on each reading (meals, stress, etc.)
+- **PDF + CSV export** for reports / readings
+- **Glucose status badges** (low / in range / elevated / high)
+- Toast confirmations for save / update / delete
 
 ## Stack
 
@@ -109,11 +119,11 @@ npm run db:seed --prefix server
 
 Demo accounts (password for all: `Demo1234`):
 
-| Role | Email | Notes |
-| --- | --- | --- |
-| Patient | `demo@sweety.app` | Sep–Oct 2026 sample readings |
-| Patient | `sparse@sweety.app` | Few readings — triggers reminder job |
-| Doctor | `doctor@sweety.app` | Already assigned both patients |
+| Role | Name | Email | Notes |
+| --- | --- | --- | --- |
+| Patient | Priya Sharma | `priya.sharma@kenpath.app` | Sep–Oct 2026 sample readings |
+| Patient | Arjun Mehta | `arjun.mehta@kenpath.app` | Few readings — triggers reminder job |
+| Doctor | Dr. Ananya Reddy | `ananya.reddy@kenpath.app` | Already assigned both patients |
 
 Use selected date **15 Oct 2026** on reports.
 
@@ -155,6 +165,7 @@ Then still run the client locally with `npm run dev --prefix client`.
 | PUT | `/api/readings/:id` | Yes | Update reading |
 | DELETE | `/api/readings/:id` | Yes | Delete reading |
 | GET | `/api/reports?date=YYYY-MM-DD` | Yes (patient) | Daily + MTD + monthly reports (Redis-cached) |
+| GET | `/api/dashboard` | Yes (patient) | Today progress + week summary + streak |
 | GET | `/api/doctor/patients` | Doctor | List assigned patients |
 | POST | `/api/doctor/patients` | Doctor | Assign patient by email |
 | GET | `/api/doctor/patients/:id/reports?date=` | Doctor | View a patient’s reports |

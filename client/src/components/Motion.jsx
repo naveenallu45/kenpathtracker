@@ -8,9 +8,9 @@ export function PageFade({ children, className = 'motion-page' }) {
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 14 }}
+      initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease }}
+      transition={{ duration: 0.4, ease }}
     >
       {children}
     </motion.div>

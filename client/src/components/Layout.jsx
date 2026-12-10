@@ -1,6 +1,14 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Activity, ClipboardList, LogOut, Users } from 'lucide-react';
+import {
+  Activity,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -10,7 +18,7 @@ export default function Layout() {
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand">
+          <div className="brand" aria-label="Kenpath">
             <span className="brand-mark" aria-hidden="true" />
             <span className="brand-name">Kenpath</span>
           </div>
@@ -23,6 +31,10 @@ export default function Layout() {
               </NavLink>
             ) : (
               <>
+                <NavLink to="/dashboard">
+                  <LayoutDashboard size={15} strokeWidth={2.25} />
+                  Home
+                </NavLink>
                 <NavLink to="/readings">
                   <Activity size={15} strokeWidth={2.25} />
                   Readings
@@ -31,11 +43,16 @@ export default function Layout() {
                   <ClipboardList size={15} strokeWidth={2.25} />
                   Reports
                 </NavLink>
+                <NavLink to="/profile">
+                  <UserRound size={15} strokeWidth={2.25} />
+                  Profile
+                </NavLink>
               </>
             )}
           </nav>
 
           <div className="user-chip">
+            <NotificationBell />
             <span className="user-name">
               {user?.name}
               {isDoctor ? ' · Doctor' : ''}

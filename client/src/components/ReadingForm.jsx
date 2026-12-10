@@ -14,6 +14,7 @@ const emptyForm = {
   date: todayLocalISO(),
   timeSlot: 'morning',
   value: '',
+  note: '',
 };
 
 export default function ReadingForm({
@@ -32,6 +33,7 @@ export default function ReadingForm({
         date: initial.date,
         timeSlot: initial.timeSlot,
         value: String(initial.value),
+        note: initial.note || '',
       });
     } else {
       setForm({ ...emptyForm, date: todayLocalISO() });
@@ -69,6 +71,7 @@ export default function ReadingForm({
         date: form.date,
         timeSlot: form.timeSlot,
         value: n,
+        note: form.note.trim() || null,
       });
       if (!initial) {
         setForm({ ...emptyForm, date: todayLocalISO() });
@@ -136,6 +139,16 @@ export default function ReadingForm({
           />
         </label>
       </div>
+      <label>
+        Note (optional)
+        <input
+          type="text"
+          maxLength={280}
+          value={form.note}
+          onChange={(e) => update('note', e.target.value)}
+          placeholder="e.g. After a walk / felt tired"
+        />
+      </label>
       <div className="form-actions">
         <motion.button
           type="submit"

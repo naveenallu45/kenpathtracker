@@ -63,6 +63,13 @@ function asDateString(value) {
   return value.toISOString().slice(0, 10);
 }
 
+function normalizeNote(note) {
+  if (note === undefined || note === null || note === '') return null;
+  const text = String(note).trim();
+  if (!text) return null;
+  return text.slice(0, 280);
+}
+
 function mapReading(row) {
   return {
     id: row.id,
@@ -70,6 +77,7 @@ function mapReading(row) {
     timeSlot: row.time_slot,
     timeSlotLabel: slotLabel(row.time_slot),
     value: row.value,
+    note: row.note || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -138,6 +146,7 @@ async function createReading(req, res, next) {
     const { date } = dateCheck;
     const { slot } = slotCheck;
     const { value } = valueCheck;
+    const note = normalizeNote(req.body.note);
 
     const duplicate = await findDuplicate(req.user.id, date, slot);
     if (duplicate) {
@@ -152,10 +161,10 @@ async function createReading(req, res, next) {
     }
 
     const result = await db.query(
-      `INSERT INTO readings (user_id, reading_date, time_slot, value)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO readings (user_id, reading_date, time_slot, value, note)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [req.user.id, date, slot, value]
+      [req.user.id, date, slot, value, note]
     );
 
     await invalidateUserReports(req.user.id);
@@ -185,6 +194,8 @@ async function updateReading(req, res, next) {
       req.body.date !== undefined ? req.body.date : asDateString(current.reading_date);
     const slot = req.body.timeSlot !== undefined ? req.body.timeSlot : current.time_slot;
     const rawValue = req.body.value !== undefined ? req.body.value : current.value;
+    const note =
+      req.body.note !== undefined ? normalizeNote(req.body.note) : current.note;
 
     const dateCheck = validateDate(date);
     if (dateCheck.error) return res.status(400).json({ error: dateCheck.error });
@@ -213,10 +224,10 @@ async function updateReading(req, res, next) {
 
     const result = await db.query(
       `UPDATE readings
-       SET reading_date = $1, time_slot = $2, value = $3, updated_at = NOW()
-       WHERE id = $4 AND user_id = $5
+       SET reading_date = $1, time_slot = $2, value = $3, note = $4, updated_at = NOW()
+       WHERE id = $5 AND user_id = $6
        RETURNING *`,
-      [date, slot, valueCheck.value, current.id, req.user.id]
+      [date, slot, valueCheck.value, note, current.id, req.user.id]
     );
 
     await invalidateUserReports(req.user.id);

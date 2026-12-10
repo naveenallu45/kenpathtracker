@@ -3,6 +3,11 @@ const cors = require('cors');
 const authRoutes = require('./routes/auth');
 const readingsRoutes = require('./routes/readings');
 const reportsRoutes = require('./routes/reports');
+const dashboardRoutes = require('./routes/dashboard');
+const insightsRoutes = require('./routes/insights');
+const notificationsRoutes = require('./routes/notifications');
+const profileRoutes = require('./routes/profile');
+const carePlanRoutes = require('./routes/carePlan');
 const doctorRoutes = require('./routes/doctor');
 const jobsRoutes = require('./routes/jobs');
 const { errorHandler } = require('./middleware/errorHandler');
@@ -25,6 +30,11 @@ function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/readings', readingsRoutes);
   app.use('/api/reports', reportsRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/insights', insightsRoutes);
+  app.use('/api/notifications', notificationsRoutes);
+  app.use('/api/profile', profileRoutes);
+  app.use('/api/care-plan', carePlanRoutes);
   app.use('/api/doctor', doctorRoutes);
   app.use('/api/jobs', jobsRoutes);
 

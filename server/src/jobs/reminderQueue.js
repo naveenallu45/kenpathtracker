@@ -39,8 +39,18 @@ async function processReminderJob(job) {
 
   console.log(`[reminder] Checking readings for ${date} — ${users.length} patient(s) below 4 readings`);
   for (const user of users) {
+    const missing = 4 - user.reading_count;
     console.log(
       `[reminder] ${user.email} (${user.name}) has ${user.reading_count}/4 readings on ${date}`
+    );
+    await db.query(
+      `INSERT INTO notifications (user_id, title, body, type)
+       VALUES ($1, $2, $3, 'reminder')`,
+      [
+        user.id,
+        'Reading reminder',
+        `You have ${user.reading_count}/4 readings on ${date}. ${missing} more to go today.`,
+      ]
     );
   }
 

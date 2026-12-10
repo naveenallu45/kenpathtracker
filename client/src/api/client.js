@@ -54,12 +54,40 @@ export const reportsApi = {
   get: (date) => api(`/api/reports?date=${date}`),
 };
 
+export const dashboardApi = {
+  get: () => api('/api/dashboard'),
+};
+
+export const insightsApi = {
+  get: () => api('/api/insights'),
+};
+
+export const notificationsApi = {
+  list: () => api('/api/notifications'),
+  markAllRead: () => api('/api/notifications/read-all', { method: 'POST' }),
+};
+
+export const profileApi = {
+  get: () => api('/api/profile'),
+  update: (body) => api('/api/profile', { method: 'PUT', body: JSON.stringify(body) }),
+};
+
+export const carePlanApi = {
+  get: () => api('/api/care-plan'),
+};
+
 export const doctorApi = {
   listPatients: () => api('/api/doctor/patients'),
   assignPatient: (email) =>
     api('/api/doctor/patients', { method: 'POST', body: JSON.stringify({ email }) }),
   patientReports: (patientId, date) =>
     api(`/api/doctor/patients/${patientId}/reports?date=${date}`),
+  getCarePlan: (patientId) => api(`/api/doctor/patients/${patientId}/care-plan`),
+  saveCarePlan: (patientId, body) =>
+    api(`/api/doctor/patients/${patientId}/care-plan`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
 };
 
 export const jobsApi = {

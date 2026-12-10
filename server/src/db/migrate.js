@@ -79,10 +79,61 @@ async function migrate() {
       ON doctor_patients (doctor_id);
     `);
 
+    await client.query(`
+      ALTER TABLE readings
+      ADD COLUMN IF NOT EXISTS note VARCHAR(280);
+    `);
+
+    await client.query(`
+      ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS target_low INTEGER NOT NULL DEFAULT 70;
+    `);
+    await client.query(`
+      ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS target_high INTEGER NOT NULL DEFAULT 140;
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        title VARCHAR(160) NOT NULL,
+        body TEXT NOT NULL,
+        type VARCHAR(40) NOT NULL DEFAULT 'reminder',
+        read_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_notifications_user
+      ON notifications (user_id, created_at DESC);
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS care_plans (
+        id SERIAL PRIMARY KEY,
+        doctor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        patient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        medicines TEXT NOT NULL DEFAULT '',
+        diet TEXT NOT NULL DEFAULT '',
+        lifestyle TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_care_plans_patient
+      ON care_plans (patient_id, updated_at DESC);
+    `);
+
     await client.query('COMMIT');
     console.log('Migration completed successfully.');
     console.log('Time slots:', TIME_SLOTS.join(', '));
     console.log('Roles: patient, doctor');
+    console.log('Extras: reading notes, goals, notifications, care plans');
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('Migration failed:', err.message);

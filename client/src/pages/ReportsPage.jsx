@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
+import { FileDown } from 'lucide-react';
 import { reportsApi } from '../api/client';
 import { ReportsView } from '../components/ReportPanels';
 import { PageFade } from '../components/Motion';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { downloadReportsPdf } from '../utils/reportPdf';
 
 function todayLocalISO() {
   const d = new Date();
@@ -12,6 +16,8 @@ function todayLocalISO() {
 }
 
 export default function ReportsPage() {
+  const { user } = useAuth();
+  const { push } = useToast();
   const [date, setDate] = useState('2026-10-15');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -64,6 +70,18 @@ export default function ReportsPage() {
             onClick={() => setDate('2026-10-15')}
           >
             15 Oct 2026
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon"
+            disabled={!data}
+            onClick={() => {
+              downloadReportsPdf(data, user?.name || 'Patient');
+              push('PDF downloaded');
+            }}
+          >
+            <FileDown size={15} />
+            Download PDF
           </button>
         </div>
       </div>

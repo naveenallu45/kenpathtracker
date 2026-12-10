@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, ClipboardPlus } from 'lucide-react';
 import { doctorApi, jobsApi } from '../api/client';
 import { ReportsView } from '../components/ReportPanels';
 import { PageFade } from '../components/Motion';
+import { useToast } from '../context/ToastContext';
 
 function todayLocalISO() {
   const d = new Date();
@@ -12,18 +13,29 @@ function todayLocalISO() {
   return `${y}-${m}-${day}`;
 }
 
+const emptyPlan = {
+  medicines: '',
+  diet: '',
+  lifestyle: '',
+  notes: '',
+};
+
 export default function DoctorPatientsPage() {
+  const { push } = useToast();
   const [patients, setPatients] = useState([]);
   const [email, setEmail] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [date, setDate] = useState('2026-10-15');
   const [reports, setReports] = useState(null);
+  const [careForm, setCareForm] = useState(emptyPlan);
   const [listError, setListError] = useState('');
   const [assignError, setAssignError] = useState('');
   const [reportError, setReportError] = useState('');
+  const [careError, setCareError] = useState('');
   const [jobMessage, setJobMessage] = useState('');
   const [loadingList, setLoadingList] = useState(true);
   const [loadingReports, setLoadingReports] = useState(false);
+  const [savingCare, setSavingCare] = useState(false);
 
   const loadPatients = useCallback(async () => {
     setListError('');
@@ -46,6 +58,7 @@ export default function DoctorPatientsPage() {
   useEffect(() => {
     if (!selectedId) {
       setReports(null);
+      setCareForm(emptyPlan);
       return undefined;
     }
 
@@ -71,6 +84,34 @@ export default function DoctorPatientsPage() {
     };
   }, [selectedId, date]);
 
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    let cancelled = false;
+    async function loadCare() {
+      setCareError('');
+      try {
+        const data = await doctorApi.getCarePlan(selectedId);
+        if (cancelled) return;
+        if (data.carePlan) {
+          setCareForm({
+            medicines: data.carePlan.medicines || '',
+            diet: data.carePlan.diet || '',
+            lifestyle: data.carePlan.lifestyle || '',
+            notes: data.carePlan.notes || '',
+          });
+        } else {
+          setCareForm(emptyPlan);
+        }
+      } catch (err) {
+        if (!cancelled) setCareError(err.message);
+      }
+    }
+    loadCare();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
+
   async function handleAssign(e) {
     e.preventDefault();
     setAssignError('');
@@ -88,11 +129,31 @@ export default function DoctorPatientsPage() {
     setJobMessage('');
     try {
       const data = await jobsApi.runReminder(date);
-      setJobMessage(
-        `Queued job #${data.jobId} for ${data.date} — ${data.patientsNeedingReminder} patient(s) need a reminder. Check server logs.`
-      );
+      const count = data.patientsNeedingReminder;
+      if (count === 0) {
+        setJobMessage('Everyone is up to date — no reminders needed for this date.');
+      } else if (count === 1) {
+        setJobMessage('Reminder sent for 1 patient with fewer than 4 readings.');
+      } else {
+        setJobMessage(`Reminders sent for ${count} patients with fewer than 4 readings.`);
+      }
+    } catch {
+      setJobMessage('Could not send reminders. Please try again.');
+    }
+  }
+
+  async function saveCarePlan(e) {
+    e.preventDefault();
+    if (!selectedId) return;
+    setCareError('');
+    setSavingCare(true);
+    try {
+      await doctorApi.saveCarePlan(selectedId, careForm);
+      push('Care plan sent to patient');
     } catch (err) {
-      setJobMessage(err.message);
+      setCareError(err.message);
+    } finally {
+      setSavingCare(false);
     }
   }
 
@@ -102,7 +163,7 @@ export default function DoctorPatientsPage() {
     <PageFade className="page">
       <header className="page-header">
         <h1>Patients</h1>
-        <p>View reports for patients assigned to you.</p>
+        <p>Review readings, then send medicines, diet, and daily advice the patient can follow.</p>
       </header>
 
       <section className="reading-form">
@@ -130,10 +191,14 @@ export default function DoctorPatientsPage() {
           <h2>Assigned patients</h2>
           <button type="button" className="btn btn-ghost btn-icon" onClick={runReminder}>
             <Bell size={15} />
-            Run reminder job
+            Send reminders
           </button>
         </div>
-        {jobMessage && <p className="hint" style={{ marginBottom: '0.75rem' }}>{jobMessage}</p>}
+        {jobMessage && (
+          <p className="hint" style={{ marginBottom: '0.75rem' }}>
+            {jobMessage}
+          </p>
+        )}
         {listError && <div className="alert">{listError}</div>}
         {loadingList && <p className="muted">Loading patients…</p>}
         {!loadingList && patients.length === 0 && (
@@ -162,9 +227,68 @@ export default function DoctorPatientsPage() {
       {selected && (
         <section className="stack-gap">
           <header className="page-header">
-            <h2>Reports for {selected.name}</h2>
+            <h2>Care for {selected.name}</h2>
             <p className="muted">{selected.email}</p>
           </header>
+
+          <form className="report-panel form care-plan-form" onSubmit={saveCarePlan}>
+            <div className="profile-section-head">
+              <ClipboardPlus size={16} />
+              <div>
+                <h3>Medicines, diet & advice</h3>
+                <p className="muted">
+                  Based on their readings below — write clear steps the patient can follow at home.
+                </p>
+              </div>
+            </div>
+            {careError && <div className="alert">{careError}</div>}
+            <div className="form-row profile-two">
+              <label>
+                Medicines
+                <textarea
+                  rows={5}
+                  value={careForm.medicines}
+                  onChange={(e) => setCareForm((f) => ({ ...f, medicines: e.target.value }))}
+                  placeholder="Tablets, timing, what to do if sugar goes low…"
+                />
+              </label>
+              <label>
+                Diet plan
+                <textarea
+                  rows={5}
+                  value={careForm.diet}
+                  onChange={(e) => setCareForm((f) => ({ ...f, diet: e.target.value }))}
+                  placeholder="What to eat / avoid, meal ideas, portion tips…"
+                />
+              </label>
+            </div>
+            <div className="form-row profile-two">
+              <label>
+                Daily habits
+                <textarea
+                  rows={4}
+                  value={careForm.lifestyle}
+                  onChange={(e) => setCareForm((f) => ({ ...f, lifestyle: e.target.value }))}
+                  placeholder="Walking, sleep, water, meal timing…"
+                />
+              </label>
+              <label>
+                Note for patient
+                <textarea
+                  rows={4}
+                  value={careForm.notes}
+                  onChange={(e) => setCareForm((f) => ({ ...f, notes: e.target.value }))}
+                  placeholder="Short personal message based on their pattern…"
+                />
+              </label>
+            </div>
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary" disabled={savingCare}>
+                {savingCare ? 'Sending…' : 'Save & send to patient'}
+              </button>
+            </div>
+          </form>
+
           <div className="report-controls">
             <label>
               Selected date
@@ -175,11 +299,7 @@ export default function DoctorPatientsPage() {
                 onChange={(e) => setDate(e.target.value)}
               />
             </label>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setDate('2026-10-15')}
-            >
+            <button type="button" className="btn btn-ghost" onClick={() => setDate('2026-10-15')}>
               Use demo date (15 Oct 2026)
             </button>
           </div>

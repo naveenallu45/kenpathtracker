@@ -3,12 +3,14 @@ import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
+import DashboardPage from './pages/DashboardPage';
 import ReadingsPage from './pages/ReadingsPage';
 import ReportsPage from './pages/ReportsPage';
+import ProfilePage from './pages/ProfilePage';
 import DoctorPatientsPage from './pages/DoctorPatientsPage';
 
 function homeFor(user) {
-  return user?.role === 'doctor' ? '/patients' : '/readings';
+  return user?.role === 'doctor' ? '/patients' : '/dashboard';
 }
 
 function Protected({ children }) {
@@ -37,7 +39,7 @@ function PatientOnly({ children }) {
 
 function DoctorOnly({ children }) {
   const { user } = useAuth();
-  if (user?.role !== 'doctor') return <Navigate to="/readings" replace />;
+  if (user?.role !== 'doctor') return <Navigate to="/dashboard" replace />;
   return children;
 }
 
@@ -72,6 +74,14 @@ export default function App() {
       >
         <Route index element={<Navigate to={homeFor(user)} replace />} />
         <Route
+          path="dashboard"
+          element={
+            <PatientOnly>
+              <DashboardPage />
+            </PatientOnly>
+          }
+        />
+        <Route
           path="readings"
           element={
             <PatientOnly>
@@ -84,6 +94,14 @@ export default function App() {
           element={
             <PatientOnly>
               <ReportsPage />
+            </PatientOnly>
+          }
+        />
+        <Route
+          path="profile"
+          element={
+            <PatientOnly>
+              <ProfilePage />
             </PatientOnly>
           }
         />
