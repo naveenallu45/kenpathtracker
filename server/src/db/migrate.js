@@ -1,0 +1,96 @@
+const { pool } = require('../config/db');
+
+const TIME_SLOTS = ['morning', 'after_breakfast', 'after_lunch', 'after_dinner'];
+
+async function migrate() {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    await client.query(`
+      DO $$ BEGIN
+        CREATE TYPE user_role AS ENUM ('patient', 'doctor');
+      EXCEPTION
+        WHEN duplicate_object THEN NULL;
+      END $$;
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        email VARCHAR(255) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        role user_role NOT NULL DEFAULT 'patient',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    // Existing DBs created before role existed
+    await client.query(`
+      ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS role user_role NOT NULL DEFAULT 'patient';
+    `);
+
+    await client.query(`
+      DO $$ BEGIN
+        CREATE TYPE time_slot AS ENUM (
+          'morning',
+          'after_breakfast',
+          'after_lunch',
+          'after_dinner'
+        );
+      EXCEPTION
+        WHEN duplicate_object THEN NULL;
+      END $$;
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS readings (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        reading_date DATE NOT NULL,
+        time_slot time_slot NOT NULL,
+        value INTEGER NOT NULL CHECK (value >= 40 AND value <= 600),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (user_id, reading_date, time_slot)
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_readings_user_date
+      ON readings (user_id, reading_date);
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS doctor_patients (
+        id SERIAL PRIMARY KEY,
+        doctor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        patient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (doctor_id, patient_id),
+        CHECK (doctor_id <> patient_id)
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_doctor_patients_doctor
+      ON doctor_patients (doctor_id);
+    `);
+
+    await client.query('COMMIT');
+    console.log('Migration completed successfully.');
+    console.log('Time slots:', TIME_SLOTS.join(', '));
+    console.log('Roles: patient, doctor');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('Migration failed:', err.message);
+    process.exitCode = 1;
+  } finally {
+    client.release();
+    await pool.end();
+  }
+}
+
+migrate();
