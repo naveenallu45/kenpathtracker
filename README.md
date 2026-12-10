@@ -1,9 +1,25 @@
 # Kenpath — Blood Glucose Tracker
 
-A small MERN-style web app (React + Node/Express + **PostgreSQL**) where a diabetes patient records up to **4 blood glucose readings per day** and views daily / month-to-date / monthly reports.
+A MERN-style web app (**React + Node/Express + PostgreSQL**) where a diabetes patient records up to **4 blood glucose readings per day** and views daily / month-to-date / monthly reports.
 
-Built as the take-home assignment for **Junior Full Stack Developer – JavaScript & AI** at Kenpath.
+Take-home for **Junior Full Stack Developer – JavaScript & AI** at Kenpath.
 
+**Repository:** https://github.com/naveenallu45/kenpathtracker
+
+---
+
+## Submission checklist
+
+| Requirement | Status |
+| --- | --- |
+| Public GitHub repo with regular commits | Yes — incremental commits on `main` |
+| README: install, DB setup, run server/client/tests | This file |
+| `.env.example` with every variable (no secrets) | Root + `server/` + `client/` |
+| Seed script with demo user + sample readings | `npm run db:seed --prefix server` |
+| Screenshots of the app | [`docs/screenshots/`](./docs/screenshots/) |
+| Notes: assumptions + what I’d improve | [Notes](#notes) below |
+
+---
 
 ## Features
 
@@ -14,38 +30,198 @@ Built as the take-home assignment for **Junior Full Stack Developer – JavaScri
 - Validation with the exact error messages from the brief
 - Daily, month-to-date and previous-month reports (highest, lowest, average to 1 decimal, count + empty states)
 
-### Bonus (included)
-- Pagination on `GET /api/readings?page=1&limit=20`
-- Month-to-date line chart (Recharts)
-- `docker-compose.yml` for PostgreSQL, Redis, and the API
-- React Testing Library tests for the reading form
-- **Redis** report caching (cleared when a reading is created/updated/deleted)
-- **BullMQ** daily reminder job for patients with fewer than 4 readings
-- **Doctor role** — assign patients and view their reports
-- **Dashboard** — today’s progress, 7-day stats, streak + smart insights
-- **Smart insights** — plain-language sugar patterns + “what you can do”
-- **Diet tips for balance** — simple food ideas with everyday examples
-- **Kenpath Coach** — context-aware AI chat over readings, diet tips, and doctor advice (local engine; optional OpenAI)
-- **Clinical analytics** — time-in-range, estimated HbA1c, health score, 28-day heatmap, week comparison
-- **Medicine check-ins** — daily taken/missed logging that feeds adherence into the health score
-- **Visit-ready summary PDF** — talking points for clinic visits (patient + doctor)
-- **Doctor care plans** — medicines, diet, habits, and a note sent to the patient Home screen
-- **In-app notifications** — reminders + when a doctor shares new advice
-- **Profile & goals** — name, password change, personal glucose targets
-- **Reading notes** — optional context on each reading (meals, stress, etc.)
-- **PDF + CSV export** for reports / readings
-- **Glucose status badges** (low / in range / elevated / high)
-- Toast confirmations for save / update / delete
+### Bonus & extras
+- Pagination on readings, Recharts MTD chart, Docker Compose
+- Redis report caching + BullMQ daily reminders
+- Doctor role — assign patients, view reports, send care plans
+- Dashboard, smart insights, diet tips, notifications, profile/goals
+- Kenpath Coach (context-aware chat), clinical analytics (TIR / est. HbA1c / heatmap)
+- Medicine check-ins, visit-ready PDF, reading notes, CSV/PDF export
+
+---
 
 ## Stack
 
 | Layer | Tech |
 | --- | --- |
-| Frontend | React (Vite), React Router, Recharts |
+| Frontend | React (Vite), React Router, Recharts, Framer Motion |
 | Backend | Node.js, Express |
 | Database | PostgreSQL |
 | Cache / jobs | Redis + BullMQ |
 | Auth | JWT + bcrypt |
+
+---
+
+## Prerequisites
+
+- **Node.js 18+** (tested with Node 20/24)
+- **Docker** (recommended for PostgreSQL + Redis) **or** local Postgres 14+ and Redis 7+
+- Git
+
+---
+
+## How to install
+
+```bash
+git clone https://github.com/naveenallu45/kenpathtracker.git
+cd kenpathtracker
+
+npm install --prefix server
+npm install --prefix client
+```
+
+---
+
+## How to set up the database
+
+### 1. Copy environment files (no real secrets)
+
+```bash
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+# Optional: also see root .env.example for the full variable list
+```
+
+Edit `JWT_SECRET` in `server/.env` if you want (demo value is fine for local use).
+
+### 2. Start PostgreSQL + Redis
+
+```bash
+docker compose up -d db redis
+```
+
+| Service | Host port | Notes |
+| --- | --- | --- |
+| Postgres | **5433** | Avoids conflict with a local Postgres on 5432 |
+| Redis | **6379** | Cache + BullMQ |
+
+Default `DATABASE_URL` in `.env.example`:
+
+`postgresql://sweety:sweety@localhost:5433/sweety`
+
+### 3. Migrate schema + seed demo data
+
+```bash
+npm run db:migrate --prefix server
+npm run db:seed --prefix server
+```
+
+The seed creates demo users, sample readings (historical + recent), a doctor–patient assignment, care plan, notifications, medicine logs, and starter Coach messages.
+
+**Demo accounts** (password for all: `Demo1234`):
+
+| Role | Name | Email | Notes |
+| --- | --- | --- | --- |
+| Patient | Priya Sharma | `priya.sharma@kenpath.app` | Full sample readings + care plan |
+| Patient | Arjun Mehta | `arjun.mehta@kenpath.app` | Sparse readings (reminders) |
+| Doctor | Dr. Ananya Reddy | `ananya.reddy@kenpath.app` | Both patients assigned |
+
+For classic reports from the brief, pick date **15 Oct 2026**.
+
+---
+
+## How to run the server
+
+```bash
+npm run dev --prefix server
+# API → http://localhost:5001
+# Health → http://localhost:5001/api/health
+```
+
+Production-style:
+
+```bash
+npm start --prefix server
+```
+
+Optional: API in Docker as well:
+
+```bash
+docker compose up --build
+```
+
+---
+
+## How to run the client
+
+```bash
+npm run dev --prefix client
+# App → http://localhost:5173
+```
+
+Vite proxies `/api` to `http://localhost:5001` when `VITE_API_URL` is empty (recommended for local demos).
+
+Login shortcuts on the login page fill **Priya Sharma** or **Dr. Ananya Reddy**.
+
+---
+
+## How to run tests
+
+```bash
+# Server (validation / auth helpers)
+npm test --prefix server
+
+# Client (ReadingForm — React Testing Library + Vitest)
+npm test --prefix client
+
+# Both (from repo root)
+npm test
+```
+
+---
+
+## Environment variables
+
+Every variable needed is listed below (also in [`.env.example`](./.env.example), [`server/.env.example`](./server/.env.example), [`client/.env.example`](./client/.env.example)). **No real secrets** are committed.
+
+### Server (`server/.env`)
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `PORT` | Yes | API port (default `5001`) |
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `REDIS_URL` | Yes | Redis for report cache + BullMQ |
+| `JWT_SECRET` | Yes | Secret for signing JWTs |
+| `NODE_ENV` | Yes | `development` / `production` / `test` |
+| `CLIENT_URL` | Yes | CORS origin for the React app |
+| `DISABLE_JOBS` | No | `true` skips starting the BullMQ worker |
+| `OPENAI_API_KEY` | No | Optional richer Kenpath Coach answers |
+| `OPENAI_MODEL` | No | OpenAI model (default `gpt-4o-mini`) |
+
+### Client (`client/.env`)
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | No | Absolute API base URL; leave empty to use the Vite `/api` proxy |
+
+---
+
+## Screenshots
+
+Captured from the running local app (`docs/screenshots/`):
+
+| Screen | Preview |
+| --- | --- |
+| Login | ![Login](./docs/screenshots/01-login.png) |
+| Patient home / dashboard | ![Dashboard](./docs/screenshots/02-dashboard.png) |
+| Clinical analytics | ![Analytics](./docs/screenshots/03-analytics.png) |
+| Kenpath Coach | ![Coach](./docs/screenshots/04-coach.png) |
+| Readings CRUD | ![Readings](./docs/screenshots/05-readings.png) |
+| Reports (15 Oct 2026) | ![Reports](./docs/screenshots/06-reports.png) |
+| Doctor patients + care | ![Doctor](./docs/screenshots/07-doctor-patients.png) |
+
+### Suggested 2–3 minute screen recording
+
+1. Login as **Priya Sharma** → Home (progress, doctor advice, insights)
+2. Add / edit a reading + show a validation message
+3. Reports for **15 Oct 2026**
+4. Analytics (health score, heatmap, visit PDF)
+5. Ask Kenpath Coach a question
+6. Log in as **Dr. Ananya Reddy** → patient snapshot + care plan
+
+> **Screen recording:** _optional — add a Loom / QuickTime link here before emailing if you want video in addition to the screenshots above_
+
+---
 
 ## Project structure
 
@@ -54,126 +230,35 @@ kenpath/
 ├── client/                 # React (Vite) frontend
 │   ├── public/
 │   ├── src/
-│   │   ├── api/            # HTTP client + API helpers
-│   │   ├── components/     # Shared UI
-│   │   ├── context/        # Auth context
-│   │   ├── pages/          # Route screens
-│   │   ├── styles/
-│   │   └── test/
 │   ├── .env.example
 │   └── vite.config.js
 ├── server/                 # Express API
-│   ├── src/
-│   │   ├── config/         # DB + Redis
-│   │   ├── controllers/
-│   │   ├── db/             # migrate + seed
-│   │   ├── jobs/           # BullMQ reminders
-│   │   ├── middleware/
-│   │   ├── routes/
-│   │   ├── services/       # report builder + cache
-│   │   └── utils/
+│   ├── src/db/             # migrate.js + seed.js
 │   ├── tests/
-│   ├── Dockerfile
 │   └── .env.example
+├── docs/screenshots/       # UI screenshots for the submission
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
 ```
 
-## Prerequisites
+---
 
-- Node.js 18+ (tested with Node 20/24)
-- Docker (recommended for PostgreSQL + Redis) **or** local Postgres 14+ and Redis 7+
-
-## Quick start
-
-### 1. Clone and install
-
-```bash
-git clone <your-repo-url>
-cd kenpath
-npm install --prefix server
-npm install --prefix client
-```
-
-### 2. Environment
-
-```bash
-cp .env.example server/.env
-# edit JWT_SECRET if you like
-```
-
-### 3. Start PostgreSQL + Redis
-
-With Docker (recommended):
-
-```bash
-docker compose up -d db redis
-```
-
-- Postgres: host port **5433** (`DATABASE_URL=...@localhost:5433/sweety`)
-- Redis: host port **6379** (`REDIS_URL=redis://localhost:6379`)
-
-### 4. Migrate and seed
-
-```bash
-npm run db:migrate --prefix server
-npm run db:seed --prefix server
-```
-
-Demo accounts (password for all: `Demo1234`):
-
-| Role | Name | Email | Notes |
-| --- | --- | --- | --- |
-| Patient | Priya Sharma | `priya.sharma@kenpath.app` | Sep–Oct 2026 sample readings |
-| Patient | Arjun Mehta | `arjun.mehta@kenpath.app` | Few readings — triggers reminder job |
-| Doctor | Dr. Ananya Reddy | `ananya.reddy@kenpath.app` | Already assigned both patients |
-
-Use selected date **15 Oct 2026** on reports.
-
-### 5. Run the API and client
-
-Terminal 1 — API:
-
-```bash
-npm run dev --prefix server
-# http://localhost:5001
-```
-
-Terminal 2 — React app:
-
-```bash
-npm run dev --prefix client
-# http://localhost:5173
-```
-
-The Vite dev server proxies `/api` to `http://localhost:5001` (macOS often occupies 5000 with AirPlay Receiver).
-
-### Optional: run API in Docker too
-
-```bash
-docker compose up --build
-```
-
-Then still run the client locally with `npm run dev --prefix client`.
-
-## API overview
+## API overview (core)
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| POST | `/api/auth/signup` | No | Register |
+| POST | `/api/auth/signup` | No | Register patient |
 | POST | `/api/auth/login` | No | Log in |
-| GET | `/api/auth/me` | Yes | Current user |
-| GET | `/api/readings?page=&limit=` | Yes | List readings (paginated) |
-| POST | `/api/readings` | Yes | Create reading |
-| PUT | `/api/readings/:id` | Yes | Update reading |
-| DELETE | `/api/readings/:id` | Yes | Delete reading |
-| GET | `/api/reports?date=YYYY-MM-DD` | Yes (patient) | Daily + MTD + monthly reports (Redis-cached) |
-| GET | `/api/dashboard` | Yes (patient) | Today progress + week summary + streak |
-| GET | `/api/doctor/patients` | Doctor | List assigned patients |
-| POST | `/api/doctor/patients` | Doctor | Assign patient by email |
-| GET | `/api/doctor/patients/:id/reports?date=` | Doctor | View a patient’s reports |
-| POST | `/api/jobs/reminders/run` | Doctor | Queue BullMQ reminder job now |
+| GET | `/api/readings?page=&limit=` | Yes | List readings |
+| POST/PUT/DELETE | `/api/readings` | Yes | CRUD readings |
+| GET | `/api/reports?date=` | Patient | Daily + MTD + monthly |
+| GET | `/api/dashboard` | Patient | Today + streak |
+| GET | `/api/analytics` | Patient | TIR, HbA1c est., heatmap |
+| POST | `/api/coach/ask` | Patient | Kenpath Coach |
+| GET/POST | `/api/medications` | Patient | Medicine check-ins |
+| GET/POST | `/api/doctor/patients` | Doctor | Assign / list patients |
+| PUT | `/api/doctor/patients/:id/care-plan` | Doctor | Medicines / diet advice |
 
 ### Time slots
 
@@ -182,7 +267,7 @@ Then still run the client locally with `npm run dev --prefix client`.
 - `after_lunch` — After lunch
 - `after_dinner` — After dinner
 
-### Validation (server + UI)
+### Validation messages (from the brief)
 
 | Rule | Example message |
 | --- | --- |
@@ -192,60 +277,29 @@ Then still run the client locally with `npm run dev --prefix client`.
 | Max 4 per day | You can add only 4 readings per day. |
 | No future dates | Date cannot be in the future. |
 
-## Tests
-
-```bash
-# Server (unit / validation + bcrypt)
-npm test --prefix server
-
-# Client (ReadingForm with React Testing Library)
-npm test --prefix client
-
-# Both
-npm test
-```
-
-## Environment variables
-
-See [`.env.example`](./.env.example) (also mirrored in `server/.env.example`):
-
-| Variable | Purpose |
-| --- | --- |
-| `PORT` | API port (default `5001`) |
-| `DATABASE_URL` | Postgres connection string |
-| `REDIS_URL` | Redis for report cache + BullMQ |
-| `JWT_SECRET` | Secret for signing JWTs |
-| `NODE_ENV` | `development` / `production` / `test` |
-| `CLIENT_URL` | CORS origin for the React app |
-| `DISABLE_JOBS` | Set `true` to skip starting the BullMQ worker |
-| `VITE_API_URL` | Optional absolute API URL for the client |
-
-### Redis cache + BullMQ
-- Report responses are cached in Redis under `reports:{userId}:{date}` (1 hour TTL) on the server — this is not shown in the UI.
-- Create / update / delete reading clears that user’s report keys.
-- A BullMQ repeatable job runs daily at 20:00 and logs patients with fewer than 4 readings that day.
-- Doctors can also click **Run reminder job** (or `POST /api/jobs/reminders/run`) to queue a check immediately — watch the API console for `[reminder]` lines.
+---
 
 ## Notes
 
 ### Assumptions
-- Dates are stored and compared as calendar `DATE` values (`YYYY-MM-DD`). “Future” means after today’s UTC date from the server clock; the client also blocks future dates using the browser’s local date for a better UX.
-- Average is arithmetic mean of values in the range, rounded to **1 decimal place**.
-- **Monthly** report = the **entire previous calendar month** relative to the selected date (per the assignment example: selected 15 Oct → 1 Sep – 30 Sep).
+- Reading dates are calendar `DATE` values (`YYYY-MM-DD`). “Future” is after the server’s UTC today; the client also blocks future dates with the browser’s local date.
+- Report **average** = arithmetic mean, rounded to **1 decimal place**.
+- **Monthly** report = the **entire previous calendar month** relative to the selected date (e.g. selected 15 Oct → 1–30 Sep).
 - **Month-to-date** = 1st of the selected month through the selected date (inclusive).
-- Public signup always creates a **patient**. Doctor accounts are provisioned via seed (or DB).
-- Reminder “emails” are logged to the server console (no real SMTP in this assignment).
+- Public signup always creates a **patient**. Doctor accounts come from seed (or manual DB insert).
+- Reminder “emails” are written as **in-app notifications** + server logs (no SMTP in this assignment).
+- Estimated HbA1c uses the common ADAG-style approximation from average glucose — **not** a lab result.
+- Kenpath Coach answers from local context by default; OpenAI is optional and never required to run the app.
 
 ### What I’d improve with more time
-- Integration tests against a real Postgres + Redis test stack
-- Date-range filter on readings list; timezone-aware “today” per user locale
+- Broader integration tests against Postgres + Redis in CI
+- Timezone-aware “today” per user locale; date-range filters on readings
 - Soft deletes / audit trail for clinical-style history
-- Real email/SMS delivery for reminders
-- Deployed staging URL + CI pipeline
+- Real email/SMS for reminders; push notifications
+- Deployed staging URL, GitHub Actions CI, and Playwright E2E for the demo flow
+- Stronger Coach evaluation harness (golden questions + regression checks)
 
-## Screenshots / recording
-
-Add screenshots or a short 2–3 minute screen recording here before submitting (login → add reading → validation error → reports for 15 Oct 2026).
+---
 
 ## License
 
