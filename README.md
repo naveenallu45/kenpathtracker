@@ -25,6 +25,10 @@ Built as the take-home assignment for **Junior Full Stack Developer – JavaScri
 - **Dashboard** — today’s progress, 7-day stats, streak + smart insights
 - **Smart insights** — plain-language sugar patterns + “what you can do”
 - **Diet tips for balance** — simple food ideas with everyday examples
+- **Kenpath Coach** — context-aware AI chat over readings, diet tips, and doctor advice (local engine; optional OpenAI)
+- **Clinical analytics** — time-in-range, estimated HbA1c, health score, 28-day heatmap, week comparison
+- **Medicine check-ins** — daily taken/missed logging that feeds adherence into the health score
+- **Visit-ready summary PDF** — talking points for clinic visits (patient + doctor)
 - **Doctor care plans** — medicines, diet, habits, and a note sent to the patient Home screen
 - **In-app notifications** — reminders + when a doctor shares new advice
 - **Profile & goals** — name, password change, personal glucose targets

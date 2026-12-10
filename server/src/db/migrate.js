@@ -129,11 +129,43 @@ async function migrate() {
       ON care_plans (patient_id, updated_at DESC);
     `);
 
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS coach_messages (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        role VARCHAR(20) NOT NULL CHECK (role IN ('user', 'assistant')),
+        content TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_coach_messages_user
+      ON coach_messages (user_id, created_at ASC);
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS medication_logs (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        taken_on DATE NOT NULL,
+        taken BOOLEAN NOT NULL DEFAULT TRUE,
+        note VARCHAR(200),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (user_id, taken_on)
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_medication_logs_user
+      ON medication_logs (user_id, taken_on DESC);
+    `);
+
     await client.query('COMMIT');
     console.log('Migration completed successfully.');
     console.log('Time slots:', TIME_SLOTS.join(', '));
     console.log('Roles: patient, doctor');
-    console.log('Extras: reading notes, goals, notifications, care plans');
+    console.log('Extras: notes, goals, notifications, care plans, coach, meds');
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('Migration failed:', err.message);

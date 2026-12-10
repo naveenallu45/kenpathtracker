@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   Activity,
+  Bot,
+  ChartColumn,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -38,6 +40,14 @@ export default function Layout() {
                 <NavLink to="/readings">
                   <Activity size={15} strokeWidth={2.25} />
                   Readings
+                </NavLink>
+                <NavLink to="/analytics">
+                  <ChartColumn size={15} strokeWidth={2.25} />
+                  Analytics
+                </NavLink>
+                <NavLink to="/coach">
+                  <Bot size={15} strokeWidth={2.25} />
+                  Coach
                 </NavLink>
                 <NavLink to="/reports">
                   <ClipboardList size={15} strokeWidth={2.25} />

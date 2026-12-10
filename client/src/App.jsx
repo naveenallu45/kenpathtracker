@@ -7,6 +7,8 @@ import DashboardPage from './pages/DashboardPage';
 import ReadingsPage from './pages/ReadingsPage';
 import ReportsPage from './pages/ReportsPage';
 import ProfilePage from './pages/ProfilePage';
+import AnalyticsPage from './pages/AnalyticsPage';
+import CoachPage from './pages/CoachPage';
 import DoctorPatientsPage from './pages/DoctorPatientsPage';
 
 function homeFor(user) {
@@ -94,6 +96,22 @@ export default function App() {
           element={
             <PatientOnly>
               <ReportsPage />
+            </PatientOnly>
+          }
+        />
+        <Route
+          path="analytics"
+          element={
+            <PatientOnly>
+              <AnalyticsPage />
+            </PatientOnly>
+          }
+        />
+        <Route
+          path="coach"
+          element={
+            <PatientOnly>
+              <CoachPage />
             </PatientOnly>
           }
         />

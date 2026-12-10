@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, ClipboardPlus } from 'lucide-react';
+import { Bell, ClipboardPlus, FileDown } from 'lucide-react';
 import { doctorApi, jobsApi } from '../api/client';
 import { ReportsView } from '../components/ReportPanels';
 import { PageFade } from '../components/Motion';
 import { useToast } from '../context/ToastContext';
+import { downloadVisitSummaryPdf } from '../utils/visitSummaryPdf';
 
 function todayLocalISO() {
   const d = new Date();
@@ -28,6 +29,7 @@ export default function DoctorPatientsPage() {
   const [date, setDate] = useState('2026-10-15');
   const [reports, setReports] = useState(null);
   const [careForm, setCareForm] = useState(emptyPlan);
+  const [analytics, setAnalytics] = useState(null);
   const [listError, setListError] = useState('');
   const [assignError, setAssignError] = useState('');
   const [reportError, setReportError] = useState('');
@@ -90,18 +92,22 @@ export default function DoctorPatientsPage() {
     async function loadCare() {
       setCareError('');
       try {
-        const data = await doctorApi.getCarePlan(selectedId);
+        const [careData, analyticsData] = await Promise.all([
+          doctorApi.getCarePlan(selectedId),
+          doctorApi.patientAnalytics(selectedId),
+        ]);
         if (cancelled) return;
-        if (data.carePlan) {
+        if (careData.carePlan) {
           setCareForm({
-            medicines: data.carePlan.medicines || '',
-            diet: data.carePlan.diet || '',
-            lifestyle: data.carePlan.lifestyle || '',
-            notes: data.carePlan.notes || '',
+            medicines: careData.carePlan.medicines || '',
+            diet: careData.carePlan.diet || '',
+            lifestyle: careData.carePlan.lifestyle || '',
+            notes: careData.carePlan.notes || '',
           });
         } else {
           setCareForm(emptyPlan);
         }
+        setAnalytics(analyticsData);
       } catch (err) {
         if (!cancelled) setCareError(err.message);
       }
@@ -230,6 +236,57 @@ export default function DoctorPatientsPage() {
             <h2>Care for {selected.name}</h2>
             <p className="muted">{selected.email}</p>
           </header>
+
+          {analytics && (
+            <section className="report-panel">
+              <div className="section-head">
+                <h2>28-day clinical snapshot</h2>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon"
+                  onClick={() => {
+                    downloadVisitSummaryPdf(analytics.visitSummary, selected.name);
+                    push('Visit summary downloaded');
+                  }}
+                >
+                  <FileDown size={15} />
+                  Visit PDF
+                </button>
+              </div>
+              <div className="analytics-kpi doctor-kpi">
+                <div>
+                  <span className="stat-label">Health score</span>
+                  <span className="stat-value">{analytics.overview.healthScore}</span>
+                </div>
+                <div>
+                  <span className="stat-label">Time in range</span>
+                  <span className="stat-value">
+                    {analytics.overview.inRangePercent}
+                    <small>%</small>
+                  </span>
+                </div>
+                <div>
+                  <span className="stat-label">Est. HbA1c</span>
+                  <span className="stat-value">
+                    {analytics.overview.estimatedHba1c ?? '—'}
+                    {analytics.overview.estimatedHba1c != null && <small>%</small>}
+                  </span>
+                </div>
+                <div>
+                  <span className="stat-label">Avg glucose</span>
+                  <span className="stat-value">
+                    {analytics.overview.average ?? '—'}
+                    {analytics.overview.average != null && <small>mg/dl</small>}
+                  </span>
+                </div>
+              </div>
+              <ul className="visit-points" style={{ marginTop: '0.85rem' }}>
+                {analytics.visitSummary.doctorTalkingPoints.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <form className="report-panel form care-plan-form" onSubmit={saveCarePlan}>
             <div className="profile-section-head">

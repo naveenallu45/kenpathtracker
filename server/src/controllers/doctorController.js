@@ -3,6 +3,7 @@ const {
   validateReportDate,
   getReportsForUser,
 } = require('../services/reportsService');
+const { buildAnalytics } = require('../services/analyticsService');
 
 async function listPatients(req, res, next) {
   try {
@@ -111,8 +112,28 @@ async function getPatientReports(req, res, next) {
   }
 }
 
+async function getPatientAnalytics(req, res, next) {
+  try {
+    const patientId = Number(req.params.patientId);
+    if (!Number.isInteger(patientId)) {
+      return res.status(400).json({ error: 'Invalid patient id.' });
+    }
+
+    const assigned = await ensureAssigned(req.user.id, patientId);
+    if (!assigned) {
+      return res.status(403).json({ error: 'This patient is not assigned to you.' });
+    }
+
+    const analytics = await buildAnalytics(patientId);
+    return res.json(analytics);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   listPatients,
   assignPatient,
   getPatientReports,
+  getPatientAnalytics,
 };

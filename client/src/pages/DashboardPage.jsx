@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  Bot,
   CalendarDays,
+  ChartColumn,
   Flame,
   Plus,
   Sparkles,
@@ -66,6 +68,16 @@ export default function DashboardPage() {
       <header className="page-header">
         <h1>Hi, {user?.name?.split(' ')[0] || 'there'}</h1>
         <p>Your sugar overview — explained in simple words, with food tips and doctor advice.</p>
+        <div className="demo-actions" style={{ marginTop: '0.65rem' }}>
+          <Link to="/analytics" className="btn btn-ghost btn-icon">
+            <ChartColumn size={15} />
+            Analytics
+          </Link>
+          <Link to="/coach" className="btn btn-ghost btn-icon">
+            <Bot size={15} />
+            Ask Coach
+          </Link>
+        </div>
       </header>
 
       {error && <div className="alert">{error}</div>}

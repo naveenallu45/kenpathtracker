@@ -76,12 +76,29 @@ export const carePlanApi = {
   get: () => api('/api/care-plan'),
 };
 
+export const analyticsApi = {
+  get: () => api('/api/analytics'),
+};
+
+export const coachApi = {
+  messages: () => api('/api/coach/messages'),
+  ask: (message) => api('/api/coach/ask', { method: 'POST', body: JSON.stringify({ message }) }),
+  clear: () => api('/api/coach/messages', { method: 'DELETE' }),
+};
+
+export const medicationsApi = {
+  list: () => api('/api/medications'),
+  checkIn: (body) =>
+    api('/api/medications/check-in', { method: 'POST', body: JSON.stringify(body) }),
+};
+
 export const doctorApi = {
   listPatients: () => api('/api/doctor/patients'),
   assignPatient: (email) =>
     api('/api/doctor/patients', { method: 'POST', body: JSON.stringify({ email }) }),
   patientReports: (patientId, date) =>
     api(`/api/doctor/patients/${patientId}/reports?date=${date}`),
+  patientAnalytics: (patientId) => api(`/api/doctor/patients/${patientId}/analytics`),
   getCarePlan: (patientId) => api(`/api/doctor/patients/${patientId}/care-plan`),
   saveCarePlan: (patientId, body) =>
     api(`/api/doctor/patients/${patientId}/care-plan`, {

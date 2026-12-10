@@ -8,6 +8,9 @@ const insightsRoutes = require('./routes/insights');
 const notificationsRoutes = require('./routes/notifications');
 const profileRoutes = require('./routes/profile');
 const carePlanRoutes = require('./routes/carePlan');
+const analyticsRoutes = require('./routes/analytics');
+const coachRoutes = require('./routes/coach');
+const medicationsRoutes = require('./routes/medications');
 const doctorRoutes = require('./routes/doctor');
 const jobsRoutes = require('./routes/jobs');
 const { errorHandler } = require('./middleware/errorHandler');
@@ -35,6 +38,9 @@ function createApp() {
   app.use('/api/notifications', notificationsRoutes);
   app.use('/api/profile', profileRoutes);
   app.use('/api/care-plan', carePlanRoutes);
+  app.use('/api/analytics', analyticsRoutes);
+  app.use('/api/coach', coachRoutes);
+  app.use('/api/medications', medicationsRoutes);
   app.use('/api/doctor', doctorRoutes);
   app.use('/api/jobs', jobsRoutes);
 
