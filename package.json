@@ -1,0 +1,16 @@
+{
+  "name": "kenpath",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Kenpath — Blood Glucose Tracker (MERN + PostgreSQL)",
+  "scripts": {
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "npm run db:migrate --prefix server",
+    "db:seed": "npm run db:seed --prefix server",
+    "test": "npm test --prefix server && npm test --prefix client",
+    "test:server": "npm test --prefix server",
+    "test:client": "npm test --prefix client"
+  }
+}

@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sweety-db
+    environment:
+      POSTGRES_USER: sweety
+      POSTGRES_PASSWORD: sweety
+      POSTGRES_DB: sweety
+    ports:
+      - "5433:5432"
+    volumes:
+      - sweety_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sweety -d sweety"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: sweety-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - sweety_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: sweety-server
+    environment:
+      PORT: 5001
+      DATABASE_URL: postgresql://sweety:sweety@db:5432/sweety
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: docker_dev_jwt_secret_change_me
+      NODE_ENV: production
+      CLIENT_URL: http://localhost:5173
+    ports:
+      - "5001:5001"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  sweety_pgdata:
+  sweety_redis:

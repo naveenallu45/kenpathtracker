@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-ssr/
+build/
+.env
+.env.local
+*.local
+*.log
+.DS_Store
+coverage/
+.vite/
+*.swp
+.idea/
+.vscode/
